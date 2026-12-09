@@ -1,0 +1,57 @@
+rules_version = '2';
+// Sulama teklif — erişim kuralları
+// Yönetici: config/admin belgesindeki uid (ilk giren kişi). Her şeyi görür.
+// Pazarlamacı: users/{uid} belgesi olan ve aktif olan kişi. Yalnız kendi tekliflerini görür.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/config/admin)
+        && get(/databases/$(database)/documents/config/admin).data.uid == request.auth.uid;
+    }
+    function isActive() {
+      return isAdmin() || (signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.aktif != false);
+    }
+
+    match /config/admin {
+      allow read: if true;
+      // Yalnız bir kez, ilk kurulumda; kişi kendi uid'ini yazabilir.
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    match /katalog/{doc} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+    match /settings/{doc} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+    match /gizli/{doc} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+    match /arsiv/{doc=**} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+    match /customers/{doc} {
+      allow read, write: if isActive();
+    }
+    match /teklif/{uid} {
+      allow read, write: if isAdmin() || (isActive() && request.auth.uid == uid);
+      match /items/{id} {
+        allow read, write: if isAdmin() || (isActive() && request.auth.uid == uid);
+      }
+    }
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
