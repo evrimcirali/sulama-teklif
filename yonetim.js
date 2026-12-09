@@ -51,6 +51,7 @@
       try {
         const Y = JSON.parse(await f.text());
         if (!Y || !Array.isArray(Y.products)) throw new Error('Bu dosya bir yedek değil.');
+        if (!Y.products.length) throw new Error('Bu dosyada ürün yok. Claude\'daki programdan indirilen "sulama-teklif-yedek" dosyasını seçin (yaklaşık 3 MB).');
         m(`Ürünler aktarılıyor (${Y.products.length})…`);
         for (const p of Y.products) { const { _id, ...d } = p; await FB.db.doc('products/' + _id).set(d); }
         await FB.db.flush();
@@ -77,7 +78,7 @@
         for (const a of (await fs.collection('arsiv').get()).docs) { const parca = (await fs.collection(`arsiv/${a.id}/parca`).get()).docs.map(p => ({ n: p.id, items: p.data().items || [] })); Y.arsiv.push({ _id: a.id, meta: a.data(), parca }); }
         for (const t of (await fs.collection('teklif').get()).docs) (await fs.collection(`teklif/${t.id}/items`).get()).docs.forEach(q => Y.teklif.push({ ...q.data(), _id: q.id, _uid: t.id }));
         const dl = await claude.use('downloads');
-        await dl.save({ filename: `sulama-teklif-yedek-${new Date().toISOString().slice(0, 10)}.json`, data: new TextEncoder().encode(JSON.stringify(Y)) });
+        await dl.save({ filename: `yeni-program-yedegi-${new Date().toISOString().slice(0, 10)}.json`, data: new TextEncoder().encode(JSON.stringify(Y)) });
         m(`✓ Yedek indirildi: ${Y.products.length} ürün, ${Y.customers.length} müşteri, ${Y.teklif.length} teklif.`);
       } catch (err) { m('Yedek alınamadı: ' + (err.code || err.message)); }
     });

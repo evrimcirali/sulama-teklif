@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır; yeni sürüm geldiğinde kendini günceller.
-const V = 'teklif-v1';
+const V = 'teklif-v2';
 const CORE = ['./', 'index.html', 'shim.js', 'yonetim.js', 'firebase-config.js', 'manifest.webmanifest',
   'lib/firebase-app-compat.js', 'lib/firebase-auth-compat.js', 'lib/firebase-firestore-compat.js', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
