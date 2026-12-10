@@ -170,7 +170,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="row" style="margin-top:10px"><button class="pri" id="aiSave">Kaydet</button><button id="aiDel">Anahtarı kaldır</button></div><p id="aiMsg" class="mute"></p></div>
 </section>
 </div>
-<p class="ver">Sürüm 2026-12-10 c</p>
+<p class="ver">Sürüm 2026-12-10 d</p>
 <div id="pdf"></div>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -239,11 +239,11 @@ function drawRes(){const toks=nrm($('q').value).split(' ').filter(Boolean);
  if(!toks.length&&!SK&&!SG){RES=[];$('res').innerHTML='';$('resInfo').textContent=P.size?`${P.size} ürün içinde arayın ya da kategori seçin.`:'';return}
  const raw=$('q').value.trim().toUpperCase();
  const base=[...P.values()].filter(p=>(!SK||katOf(p)===SK)&&(!SG||p.grup===SG));const rk=nrm(raw);
- const sc=p=>{const h=hay(p),k=nrm(p.kod);let n=0,s=0;for(const t of toks){if(h.includes(t)){n++;s+=(' '+h+' ').includes(' '+t+' ')?3:1}}if(rk&&k===rk)s+=100;else if(rk&&k.startsWith(rk))s+=40;if(p.sik)s+=1;return[n,s]};
+ const sc=p=>{const h=hay(p),k=nrm(p.kod);let n=0,s=0;const hw=' '+h.replace(/[^a-z0-9/.,]+/g,' ')+' ';for(const t of toks){if(h.includes(t)){n++;s+=hw.includes(' '+t+' ')?4:hw.includes(' '+t)?3:1}}const an=nrm(p.ad);if(rk&&an.startsWith(rk))s+=30;else if(toks[0]&&an.startsWith(toks[0]))s+=10;if(rk&&k===rk)s+=100;else if(rk&&k.startsWith(rk))s+=40;if(p.sik)s+=1;return[n,s]};
  let r=[],yakin=false;if(!toks.length)r=base.map(p=>[p,0]);else{const all=base.map(p=>{const[n,s]=sc(p);return[p,s,n]});r=all.filter(x=>x[2]===toks.length);if(!r.length&&toks.length>1){const mx=Math.max(0,...all.map(x=>x[2]));if(mx>0){r=all.filter(x=>x[2]===mx);yakin=true}}}
  r.sort((a,b)=>b[1]-a[1]||String(a[0].kod).localeCompare(String(b[0].kod),'tr',{numeric:true}));r=r.map(x=>x[0]);
- const total=r.length;RES=r.slice(0,100);
- $('resInfo').textContent=total?(yakin?`Tam eşleşen ürün yok; yazdıklarınızın bir kısmına uyan ${total} ürün:`:`${total} ürün bulundu${total>100?', ilk 100 gösteriliyor. Bir kelime daha ekleyin.':'.'} Enter ilk ürünü ekler.`):'Sonuç yok. Daha kısa yazmayı deneyin (örn. "kablin 20").';
+ const total=r.length;RES=r.slice(0,200);
+ $('resInfo').textContent=total?(yakin?`Tam eşleşen ürün yok; yazdıklarınızın bir kısmına uyan ${total} ürün:`:`${total} ürün bulundu${total>200?', en uygun 200 tanesi gösteriliyor. Ölçü ya da ikinci bir kelime ekleyin (örn. "kablin 20").':'.'} Enter ilk ürünü ekler.`):'Sonuç yok. Daha kısa yazmayı deneyin (örn. "kablin 20").';
  $('res').innerHTML=RES.map(p=>{const inL=D.lines.find(l=>l.pid?l.pid===p._id:l.kod===p.kod);return `<div><span><b>${esc(p.kod)}</b> ${esc(p.ad)}<br><small>${esc(katOf(p))} · ${esc(p.grup)} · ${esc(fx(p.fiyat,p.para))} / ${p.birim==='metre'?'m':esc(p.birim)}${p.paket?' · top '+esc(p.paket)+' m':''}${inL?` · teklifte ${esc(inL.miktar)}`:''}${lastFor(p.kod)}</small></span><input data-qty="${esc(p._id)}" type="number" min="1" step="any" inputmode="decimal" value="1" aria-label="Miktar" style="width:72px;min-height:40px"><button class="sm" data-add="${esc(p._id)}">Ekle</button></div>`}).join('')}
 $('q').addEventListener('input',drawRes);$('q').addEventListener('keyup',drawRes);$('q').addEventListener('search',drawRes);
 $('q').addEventListener('focus',()=>{if(innerWidth<900)setTimeout(()=>$('q').scrollIntoView({block:'start',behavior:'smooth'}),250)});
