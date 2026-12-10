@@ -58,6 +58,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.sticky{position:static}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
 #gate{position:fixed;inset:0;z-index:50;background:var(--bg,#eceeef);display:flex;align-items:center;justify-content:center;padding:20px}#gate .card{width:100%;max-width:380px}#gate input{width:100%;margin-bottom:10px}.who{font-size:13px;font-weight:400;color:var(--mute);margin-left:10px}
+#res{max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.ver{font-size:11px;color:var(--mute);text-align:center;margin:24px 0 8px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="gate"><div class="card"><h2 style="margin-top:0">Sulama teklif</h2><form id="gForm"><label for="gEmail">E-posta</label><input id="gEmail" type="email" autocomplete="username" inputmode="email"><label for="gPass">Şifre</label><input id="gPass" type="password" autocomplete="current-password"><button class="pri" id="gBtn" type="submit" style="width:100%">Giriş yap</button><button type="button" id="gForgot" class="sm" style="margin-top:10px">Şifremi unuttum</button></form><p id="gMsg" class="mute" style="font-weight:600"></p></div></div>
 <div class="wrap">
@@ -169,6 +170,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="row" style="margin-top:10px"><button class="pri" id="aiSave">Kaydet</button><button id="aiDel">Anahtarı kaldır</button></div><p id="aiMsg" class="mute"></p></div>
 </section>
 </div>
+<p class="ver">Sürüm 2026-12-10 c</p>
 <div id="pdf"></div>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -243,7 +245,8 @@ function drawRes(){const toks=nrm($('q').value).split(' ').filter(Boolean);
  const total=r.length;RES=r.slice(0,100);
  $('resInfo').textContent=total?(yakin?`Tam eşleşen ürün yok; yazdıklarınızın bir kısmına uyan ${total} ürün:`:`${total} ürün bulundu${total>100?', ilk 100 gösteriliyor. Bir kelime daha ekleyin.':'.'} Enter ilk ürünü ekler.`):'Sonuç yok. Daha kısa yazmayı deneyin (örn. "kablin 20").';
  $('res').innerHTML=RES.map(p=>{const inL=D.lines.find(l=>l.pid?l.pid===p._id:l.kod===p.kod);return `<div><span><b>${esc(p.kod)}</b> ${esc(p.ad)}<br><small>${esc(katOf(p))} · ${esc(p.grup)} · ${esc(fx(p.fiyat,p.para))} / ${p.birim==='metre'?'m':esc(p.birim)}${p.paket?' · top '+esc(p.paket)+' m':''}${inL?` · teklifte ${esc(inL.miktar)}`:''}${lastFor(p.kod)}</small></span><input data-qty="${esc(p._id)}" type="number" min="1" step="any" inputmode="decimal" value="1" aria-label="Miktar" style="width:72px;min-height:40px"><button class="sm" data-add="${esc(p._id)}">Ekle</button></div>`}).join('')}
-$('q').addEventListener('input',drawRes);
+$('q').addEventListener('input',drawRes);$('q').addEventListener('keyup',drawRes);$('q').addEventListener('search',drawRes);
+$('q').addEventListener('focus',()=>{if(innerWidth<900)setTimeout(()=>$('q').scrollIntoView({block:'start',behavior:'smooth'}),250)});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&RES[0]){e.preventDefault();addLine(RES[0]._id,1);drawRes()}});
 function drawNew(){
  $('cust').innerHTML='<option value="">Müşteri seçin (isteğe bağlı)</option>'+C.map(c=>`<option value="${esc(c.id)}" ${c.id===D.cust?'selected':''}>${esc(c.ad)}</option>`).join('');
