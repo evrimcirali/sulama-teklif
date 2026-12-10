@@ -170,7 +170,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="row" style="margin-top:10px"><button class="pri" id="aiSave">Kaydet</button><button id="aiDel">Anahtarı kaldır</button></div><p id="aiMsg" class="mute"></p></div>
 </section>
 </div>
-<p class="ver">Sürüm 2026-12-10 d</p>
+<p class="ver">Sürüm 2026-12-10 e</p>
 <div id="pdf"></div>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -235,11 +235,13 @@ $('gchips').addEventListener('click',e=>{const b=e.target.closest('[data-gc]');i
 let RES=[];
 function lastFor(kod){if(!D.cust)return'';for(const x of Q){if(x.musteriId!==D.cust)continue;const l=(x.lines||[]).find(l=>l.kod===kod);if(l)return` · <span class="ok">bu müşteriye son: ${esc(x.tarih)}, ${esc(l.miktar)} ${esc(l.birim)}, isk. %${esc(l.isk!=null?l.isk:(x.isk||0))}${l.fiyat!=null?', '+esc(fx(l.fiyat,l.para)):''}</span>`}return''}
 const qPath=x=>`teklif/${x._uid||x.olusturan}/items/${x._id}`;
+function ed1(a,b){if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0,j=0,e=0;while(i<la&&j<lb){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(la>lb)i++;else if(lb>la)j++;else{i++;j++}}return e+(la-i)+(lb-j)<=1}
+function fz(t,hw){if(t.length<4||/\d/.test(t))return false;for(const w of hw){if(w.length<3)continue;if(ed1(t,w.slice(0,t.length))||ed1(t,w.slice(0,t.length+1))||ed1(t,w.slice(0,t.length-1)))return true}return false}
 function drawRes(){const toks=nrm($('q').value).split(' ').filter(Boolean);
  if(!toks.length&&!SK&&!SG){RES=[];$('res').innerHTML='';$('resInfo').textContent=P.size?`${P.size} ürün içinde arayın ya da kategori seçin.`:'';return}
  const raw=$('q').value.trim().toUpperCase();
  const base=[...P.values()].filter(p=>(!SK||katOf(p)===SK)&&(!SG||p.grup===SG));const rk=nrm(raw);
- const sc=p=>{const h=hay(p),k=nrm(p.kod);let n=0,s=0;const hw=' '+h.replace(/[^a-z0-9/.,]+/g,' ')+' ';for(const t of toks){if(h.includes(t)){n++;s+=hw.includes(' '+t+' ')?4:hw.includes(' '+t)?3:1}}const an=nrm(p.ad);if(rk&&an.startsWith(rk))s+=30;else if(toks[0]&&an.startsWith(toks[0]))s+=10;if(rk&&k===rk)s+=100;else if(rk&&k.startsWith(rk))s+=40;if(p.sik)s+=1;return[n,s]};
+ const sc=p=>{const h=hay(p),k=nrm(p.kod);let n=0,s=0;const hw=' '+h.replace(/[^a-z0-9/.,]+/g,' ')+' ';let ws=null;for(const t of toks){if(h.includes(t)){n++;s+=hw.includes(' '+t+' ')?4:hw.includes(' '+t)?3:1}else if(fz(t,ws||(ws=hw.trim().split(' ')))){n++;s+=0.5}}const an=nrm(p.ad);if(rk&&an.startsWith(rk))s+=30;else if(toks[0]&&an.startsWith(toks[0]))s+=10;if(rk&&k===rk)s+=100;else if(rk&&k.startsWith(rk))s+=40;if(p.sik)s+=1;return[n,s]};
  let r=[],yakin=false;if(!toks.length)r=base.map(p=>[p,0]);else{const all=base.map(p=>{const[n,s]=sc(p);return[p,s,n]});r=all.filter(x=>x[2]===toks.length);if(!r.length&&toks.length>1){const mx=Math.max(0,...all.map(x=>x[2]));if(mx>0){r=all.filter(x=>x[2]===mx);yakin=true}}}
  r.sort((a,b)=>b[1]-a[1]||String(a[0].kod).localeCompare(String(b[0].kod),'tr',{numeric:true}));r=r.map(x=>x[0]);
  const total=r.length;RES=r.slice(0,200);
