@@ -80,7 +80,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
   <p id="wlMsg" class="mute" style="font-weight:600"></p>
   <div id="wlBox" class="hide"><div class="scroll"><table><thead><tr><th></th><th>Müşterinin yazdığı</th><th>Katalogdaki ürün</th><th>Miktar</th><th>Durum</th></tr></thead><tbody id="wlTb"></tbody></table></div>
    <div class="row" style="margin-top:8px"><div class="auto"><button class="pri" id="wlAdd">İşaretlileri teklife ekle</button></div><div class="auto"><button id="wlClear">Temizle</button></div></div></div></div>
- <div class="card"><h2>Sık kullanılanlar</h2><div class="chips" id="fav"></div><p class="mute" id="favEmpty">Ürünler sekmesinde yıldızlanan ve en çok teklife giren ürünler burada görünür.</p></div>
+ <div class="card hide"><h2>Sık kullanılanlar</h2><div class="chips" id="fav"></div><p class="mute" id="favEmpty">Ürünler sekmesinde yıldızlanan ve en çok teklife giren ürünler burada görünür.</p></div>
  <div class="card"><h2>Teklif satırları</h2><div class="scroll"><table class="stack"><thead><tr><th>Kod</th><th>Ürün</th><th>Miktar</th><th>Birim</th><th class="r">Birim fiyat</th><th>İsk. %</th><th>KDV</th><th class="r">Net tutar</th><th></th></tr></thead><tbody id="lines"></tbody></table></div>
   <p class="mute" id="noLines">Henüz ürün eklenmedi.</p></div>
 </div><div class="sticky"><div class="card">
@@ -220,8 +220,8 @@ function discFor(c,kat,grup){if(!c)return null;const rs=Array.isArray(c.kurallar
  return c.iskonto!=null&&c.iskonto!==''?+c.iskonto:null}
 function custSummary(c){if(!c)return'';const rs=(Array.isArray(c.kurallar)?c.kurallar:[]).filter(r=>r.oran!==''&&r.oran!=null);
  return `İskonto: genel %${+c.iskonto||0}${rs.length?' · '+rs.slice(0,6).map(r=>`${r.ad} %${r.oran}`).join(' · ')+(rs.length>6?` · +${rs.length-6} kural`:''):''}${c.vade?` · Vade ${c.vade} gün`:''}`}
-function addLine(kod,qty){const p=prodBy(kod);if(!p)return;qty=+qty>0?+qty:1;const ex=D.lines.find(l=>l.kod===kod);const c=C.find(c=>c.id===D.cust);
- if(ex)ex.miktar+=qty;else{const di=discFor(c,katOf(p),p.grup);D.lines.push({kod:p.kod,ad:p.ad,kategori:katOf(p),grup:p.grup,miktar:qty,birim:p.birim==='metre'&&p.paket?'top':p.birim,paket:+p.paket||0,fiyat:+p.fiyat,para:p.para||'TL',kdv:p.kdv===0?0:(+p.kdv||20),isk:di!=null?di:(+D.isk||0)})}
+function addLine(key,qty){const p=P.get(key)||prodBy(String(key));if(!p)return;const kod=p.kod;qty=+qty>0?+qty:1;const ex=D.lines.find(l=>l.pid?l.pid===p._id:l.kod===kod);const c=C.find(c=>c.id===D.cust);
+ if(ex)ex.miktar+=qty;else{const di=discFor(c,katOf(p),p.grup);D.lines.push({pid:p._id,kod:p.kod,ad:p.ad,kategori:katOf(p),grup:p.grup,miktar:qty,birim:p.birim==='metre'&&p.paket?'top':p.birim,paket:+p.paket||0,fiyat:+p.fiyat,para:p.para||'TL',kdv:p.kdv===0?0:(+p.kdv||20),isk:di!=null?di:(+D.isk||0)})}
  keep();drawDraft();$('saveMsg').textContent=`Eklendi: ${p.kod} × ${qty}`}
 let SK='',SG='';
 function drawChips(){const ks=kats();if(SK&&!ks.includes(SK))SK='';
@@ -236,13 +236,15 @@ const qPath=x=>`teklif/${x._uid||x.olusturan}/items/${x._id}`;
 function drawRes(){const toks=nrm($('q').value).split(' ').filter(Boolean);
  if(!toks.length&&!SK&&!SG){RES=[];$('res').innerHTML='';$('resInfo').textContent=P.size?`${P.size} ürün içinde arayın ya da kategori seçin.`:'';return}
  const raw=$('q').value.trim().toUpperCase();
- let r=[...P.values()].filter(p=>(!SK||katOf(p)===SK)&&(!SG||p.grup===SG)&&toks.every(t=>hay(p).includes(t)));
- r.sort((a,b)=>(b.kod.toUpperCase().startsWith(raw)-a.kod.toUpperCase().startsWith(raw))||(b.sik?1:0)-(a.sik?1:0));
- const total=r.length;RES=r.slice(0,60);
- $('resInfo').textContent=total?`${total} ürün bulundu${total>60?', ilk 60 gösteriliyor. Aramayı daraltın.':'.'} Enter ilk ürünü ekler.`:'Sonuç yok. Daha kısa yazmayı deneyin (örn. "kablin 20").';
- $('res').innerHTML=RES.map(p=>{const inL=D.lines.find(l=>l.kod===p.kod);return `<div><span><b>${esc(p.kod)}</b> ${esc(p.ad)}<br><small>${esc(katOf(p))} · ${esc(p.grup)} · ${esc(fx(p.fiyat,p.para))} / ${p.birim==='metre'?'m':esc(p.birim)}${p.paket?' · top '+esc(p.paket)+' m':''}${inL?` · teklifte ${esc(inL.miktar)}`:''}${lastFor(p.kod)}</small></span><input data-qty="${esc(p.kod)}" type="number" min="1" step="any" inputmode="decimal" value="1" aria-label="Miktar" style="width:72px;min-height:40px"><button class="sm" data-add="${esc(p.kod)}">Ekle</button></div>`}).join('')}
+ const base=[...P.values()].filter(p=>(!SK||katOf(p)===SK)&&(!SG||p.grup===SG));const rk=nrm(raw);
+ const sc=p=>{const h=hay(p),k=nrm(p.kod);let n=0,s=0;for(const t of toks){if(h.includes(t)){n++;s+=(' '+h+' ').includes(' '+t+' ')?3:1}}if(rk&&k===rk)s+=100;else if(rk&&k.startsWith(rk))s+=40;if(p.sik)s+=1;return[n,s]};
+ let r=[],yakin=false;if(!toks.length)r=base.map(p=>[p,0]);else{const all=base.map(p=>{const[n,s]=sc(p);return[p,s,n]});r=all.filter(x=>x[2]===toks.length);if(!r.length&&toks.length>1){const mx=Math.max(0,...all.map(x=>x[2]));if(mx>0){r=all.filter(x=>x[2]===mx);yakin=true}}}
+ r.sort((a,b)=>b[1]-a[1]||String(a[0].kod).localeCompare(String(b[0].kod),'tr',{numeric:true}));r=r.map(x=>x[0]);
+ const total=r.length;RES=r.slice(0,100);
+ $('resInfo').textContent=total?(yakin?`Tam eşleşen ürün yok; yazdıklarınızın bir kısmına uyan ${total} ürün:`:`${total} ürün bulundu${total>100?', ilk 100 gösteriliyor. Bir kelime daha ekleyin.':'.'} Enter ilk ürünü ekler.`):'Sonuç yok. Daha kısa yazmayı deneyin (örn. "kablin 20").';
+ $('res').innerHTML=RES.map(p=>{const inL=D.lines.find(l=>l.pid?l.pid===p._id:l.kod===p.kod);return `<div><span><b>${esc(p.kod)}</b> ${esc(p.ad)}<br><small>${esc(katOf(p))} · ${esc(p.grup)} · ${esc(fx(p.fiyat,p.para))} / ${p.birim==='metre'?'m':esc(p.birim)}${p.paket?' · top '+esc(p.paket)+' m':''}${inL?` · teklifte ${esc(inL.miktar)}`:''}${lastFor(p.kod)}</small></span><input data-qty="${esc(p._id)}" type="number" min="1" step="any" inputmode="decimal" value="1" aria-label="Miktar" style="width:72px;min-height:40px"><button class="sm" data-add="${esc(p._id)}">Ekle</button></div>`}).join('')}
 $('q').addEventListener('input',drawRes);
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&RES[0]){e.preventDefault();addLine(RES[0].kod,1);drawRes()}});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&RES[0]){e.preventDefault();addLine(RES[0]._id,1);drawRes()}});
 function drawNew(){
  $('cust').innerHTML='<option value="">Müşteri seçin (isteğe bağlı)</option>'+C.map(c=>`<option value="${esc(c.id)}" ${c.id===D.cust?'selected':''}>${esc(c.ad)}</option>`).join('');
  $('custInfo').textContent=custSummary(C.find(c=>c.id===D.cust));
@@ -335,7 +337,7 @@ $('cDel').addEventListener('click',async()=>{const b=$('cDel');if(b.dataset.ok!=
 /* ürünler */
 function drawProd(){fillKats($('uk'),true);fillKats($('rkOld'));fillGroups($('ug'),$('uk').value);const q=$('uq').value.trim().toLocaleLowerCase('tr'),g=$('ug').value,k=$('uk').value;const list=[...P.values()].filter(p=>(!k||katOf(p)===k)&&(!g||p.grup===g)&&(!q||(p.kod+' '+p.ad).toLocaleLowerCase('tr').includes(q))).sort((a,b)=>a.grup.localeCompare(b.grup,'tr')||a.kod.localeCompare(b.kod,'tr'));
  $('uCount').textContent=`${P.size} ürün, ${kats().length} kategori, ${groups().length} grup`;
- $('ulist').innerHTML=list.slice(0,500).map(p=>`<tr><td><button class="star ${p.sik?'on':''}" data-star="${esc(p._id)}" ${admin?'':'disabled'} aria-label="Sık kullanılan">${p.sik?'★':'☆'}</button></td><td>${esc(p.kod)}</td><td>${esc(p.ad)}${p.not?`<br><small class="mute">${esc(p.not)}</small>`:''}</td><td>${esc(katOf(p))}<br><small class="mute">${esc(p.grup)}</small></td><td>${esc(p.birim)}${p.paket?' · top '+esc(p.paket):''}</td><td class="r">${esc(fx(p.fiyat,p.para))}${p.eskiFiyat?`<br><span class="chg">eski ${esc(fx(p.eskiFiyat,p.para))}</span>`:''}</td><td>${admin?`<select data-kdv="${esc(p._id)}" aria-label="KDV" style="width:80px">${[20,10,0].map(k=>`<option value="${k}" ${k==p.kdv?'selected':''}>%${k}</option>`).join('')}</select>`:'%'+esc(p.kdv)}</td><td style="white-space:nowrap"><input data-qty="${esc(p.kod)}" type="number" min="1" step="any" inputmode="decimal" value="1" aria-label="Miktar" style="width:64px;min-height:36px"> <button class="sm" data-add="${esc(p.kod)}">Ekle</button></td></tr>`).join('')}
+ $('ulist').innerHTML=list.slice(0,500).map(p=>`<tr><td><button class="star ${p.sik?'on':''}" data-star="${esc(p._id)}" ${admin?'':'disabled'} aria-label="Sık kullanılan">${p.sik?'★':'☆'}</button></td><td>${esc(p.kod)}</td><td>${esc(p.ad)}${p.not?`<br><small class="mute">${esc(p.not)}</small>`:''}</td><td>${esc(katOf(p))}<br><small class="mute">${esc(p.grup)}</small></td><td>${esc(p.birim)}${p.paket?' · top '+esc(p.paket):''}</td><td class="r">${esc(fx(p.fiyat,p.para))}${p.eskiFiyat?`<br><span class="chg">eski ${esc(fx(p.eskiFiyat,p.para))}</span>`:''}</td><td>${admin?`<select data-kdv="${esc(p._id)}" aria-label="KDV" style="width:80px">${[20,10,0].map(k=>`<option value="${k}" ${k==p.kdv?'selected':''}>%${k}</option>`).join('')}</select>`:'%'+esc(p.kdv)}</td><td style="white-space:nowrap"><input data-qty="${esc(p.kod)}" type="number" min="1" step="any" inputmode="decimal" value="1" aria-label="Miktar" style="width:64px;min-height:36px"> <button class="sm" data-add="${esc(p._id)}">Ekle</button></td></tr>`).join('')}
 $('uq').addEventListener('input',drawProd);$('uXls').addEventListener('click',()=>{const k=$('uk').value,g=$('ug').value;const list=[...P.values()].filter(p=>(!k||katOf(p)===k)&&(!g||p.grup===g));saveXlsx(list.map(p=>({Kod:p.kod,'Ürün':p.ad,Kategori:katOf(p),Grup:p.grup,Birim:p.birim,Fiyat:+p.fiyat,Para:p.para,'KDV %':+p.kdv,'Liste tarihi':p.tarih||''})),'Katalog',`Katalog-${k||'tumu'}.xlsx`,$('uXmsg'))});$('ug').addEventListener('change',drawProd);$('uk').addEventListener('change',drawProd);
 $('ulist').addEventListener('change',async e=>{const id=e.target.dataset.kdv;if(!id||!admin)return;try{await db.doc('products/'+id).update({kdv:+e.target.value})}catch(err){}});
 $('rkBtn').addEventListener('click',async()=>{const o=$('rkOld').value,n=$('rkNew').value.trim();if(!o||!n||!admin)return;const list=[...P.values()].filter(p=>katOf(p)===o);let i=0;$('rkBtn').disabled=true;
@@ -614,7 +616,7 @@ claude.use('desktop').then(async d=>{try{const st=d&&d.install?await d.install.s
  try{me=user?await user.id():null;admin=user?!!(await user.canEdit()):false}catch(e){}
  document.querySelectorAll('.adm').forEach(el=>el.classList.toggle('hide',!admin));if(!SEED)$('seedBox').classList.add('hide');
  const t=setTimeout(()=>status('Veriler henüz gelmedi, bağlantı yavaş olabilir.'),10000);const done=()=>{clearTimeout(t);status('')};const err=e=>{clearTimeout(t);status('Veri hatası: '+(e.code||e.message))};
- let pend=null;db.collection('products').onSnapshot(s=>{P=new Map(s.docs.map(d=>[d.id,{...d.data(),_id:d.id}]));done();if(pend)return;pend=setTimeout(()=>{pend=null;drawNew();drawProd();drawArs();drawKg();if(ARV)drawArv();if(!$('cId').value)drawRules(null);if(IMP.length&&!$('impSave').disabled)drawImp()},400)},err);
+ let pend=null;db.collection('products').onSnapshot(s=>{P=new Map(s.docs.map(d=>{const x=d.data()||{};return[d.id,{...x,kod:String(x.kod??'').trim()||d.id,ad:String(x.ad??''),grup:String(x.grup??''),_id:d.id}]}));done();if(pend)return;pend=setTimeout(()=>{pend=null;drawNew();drawProd();drawArs();drawKg();if(ARV)drawArv();if(!$('cId').value)drawRules(null);if(IMP.length&&!$('impSave').disabled)drawImp()},400)},err);
  db.collection('customers').onSnapshot(s=>{C=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.ad).localeCompare(String(b.ad),'tr'));drawNew();drawCust()},err);
  const QM=new Map(),QS=new Map();const qDraw=()=>{Q=[...QM.values()].flat().sort((a,b)=>(+b.tarihMs||0)-(+a.tarihMs||0));drawQuotes().then(drawRapor);drawNew()};
  const subQ=uid=>{if(QS.has(uid))return;QS.set(uid,db.collection(`teklif/${uid}/items`).orderBy('tarihMs','desc').limit(500).onSnapshot(s=>{QM.set(uid,s.docs.map(d=>({...d.data(),_id:d.id,_uid:uid})));qDraw()},e=>{}))};
