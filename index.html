@@ -71,7 +71,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
   <div style="flex:2 1 220px"><label for="cust">Müşteri</label><select id="cust"></select></div>
   <div style="flex:0 1 120px"><label for="vade">Vade (gün)</label><input id="vade" type="number" min="0" step="1" inputmode="numeric" placeholder="örn. 60"></div><div style="flex:0 1 130px"><label for="gecerli">Geçerlilik (gün)</label><input id="gecerli" type="number" min="0" step="1" inputmode="numeric" placeholder="örn. 7"></div></div>
   <p class="mute" id="custInfo" style="margin:8px 0 0"></p><p class="mute" id="draftNo" style="margin:4px 0 0"></p></div>
- <div class="card"><h2>Ürün ekle</h2>
+ <div class="card"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px">Ürün ekle <button id="vcTop" class="sm pri" type="button">🎤 Sesli ekle</button></h2>
   <input id="q" type="search" placeholder="Kod, ad ya da ölçü yazın: örn. kablin 20 1/2, priz 110, NSH12" autocomplete="off" style="font-size:17px;min-height:48px">
   <div class="chips" id="kchips" style="margin-top:10px"></div><div class="chips" id="gchips" style="margin-top:8px"></div>
   <p class="mute" id="resInfo" style="margin:8px 0 0"></p><div class="res" id="res"></div></div>
@@ -177,7 +177,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="row" style="margin-top:10px"><button class="pri" id="aiSave">Kaydet</button><button id="aiDel">Anahtarı kaldır</button></div><p id="aiMsg" class="mute"></p></div>
 </section>
 </div>
-<p class="ver">Sürüm 2026-12-12 a</p>
+<p class="ver">Sürüm 2026-12-12 b</p>
 <div id="pdf"></div>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -311,6 +311,7 @@ function vcRun(){const t=$('vcText').value.trim();if(!t){$('vcMsg').textContent=
  $('vcMsg').textContent=[done.join(' · '),rows.length?`${rows.length} ürün satırı anlaşıldı, ${sure} tanesinden emin. Kontrol edip "İşaretlileri teklife ekle"ye basın.`:'Ürün satırı anlaşılmadı. Örnek: "50 metre kablin manşon 20, 10 adet vana yarım parmak".'].filter(Boolean).join(' — ');
  if(msgs.some(m=>m.t==='kaydet'))$('vcMsg').textContent+=' "Kaydet" dediniz: ürünleri ekledikten sonra Teklifi kaydet\'e basın.'}
 $('vcRun')?.addEventListener('click',vcRun);
+$('vcTop')?.addEventListener('click',()=>{$('vcCard').scrollIntoView({behavior:'smooth',block:'start'});$('vcMic').click()});
 $('vcAdd')?.addEventListener('click',()=>{let n=0;for(const r of VC){if(!r.on||!r.sec||!(r.qty>0))continue;const p=P.get(r.sec);if(!p)continue;const had=D.lines.find(l=>l.pid===p._id);let q=r.qty;if(had&&p.paket&&r.unit&&r.unit!==had.birim){if(r.unit==='top'&&had.birim==='metre')q=r.qty*p.paket;else if(r.unit==='metre'&&had.birim==='top')q=r.qty/p.paket}addLine(p._id,q);const l=D.lines.find(l=>l.pid===p._id);
   if(l&&!had&&r.unit&&(r.unit===p.birim||(p.paket&&(r.unit==='metre'||r.unit==='top'))))l.birim=r.unit;n++}keep();drawDraft();drawRes();
  const left=VC.filter(r=>!(r.on&&r.sec));VC=left;drawVc();$('vcMsg').textContent=`${n} ürün teklife eklendi.${left.length?` ${left.length} satır kontrol bekliyor.`:''}`;if(!left.length)$('vcText').value=''});
