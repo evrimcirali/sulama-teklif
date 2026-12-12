@@ -135,7 +135,9 @@
     },
     async get() { const s = await fs.collection('katalog').get(); const docs = []; s.docs.forEach(c => { const p = c.data().p || {}; for (const id in p) docs.push({ id, exists: true, data: () => p[id] }); }); return { docs, size: docs.length }; }
   };
+  async function flushAll() { for (let i = 0; i < 50 && (queue.length || flushing || timer); i++) { if (timer) { clearTimeout(timer); timer = null; } if (flushing) await flushing; else await flush(); } }
   const db = {
+    flush: flushAll,
     collection: path => path === 'products' ? prodColl : fs.collection(path),
     doc: path => path.startsWith('products/') ? prodDoc(path.slice(9)) : fs.doc(path),
     flush: async () => { while (queue.length || flushing) { await flush(); } },
@@ -226,8 +228,15 @@
     }
   };
   if ('serviceWorker' in navigator) {
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded) return; reloaded = true; location.reload(); });
+    const hadCtl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadCtl || document.getElementById('yeniSurum')) return;
+      const b = document.createElement('div'); b.id = 'yeniSurum';
+      b.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#111;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+      b.innerHTML = 'Programın yeni sürümü hazır. <button style="background:#ff4f00;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:600">Yenile</button>';
+      b.querySelector('button').onclick = () => location.reload();
+      document.body.appendChild(b);
+    });
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 30 * 60 * 1000); }).catch(() => {}));
   }
 
