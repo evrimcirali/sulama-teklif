@@ -130,7 +130,7 @@
       return fs.collection('katalog').onSnapshot(s => {
         const docs = [];
         s.docs.forEach(c => { const p = c.data().p || {}; for (const id in p) docs.push({ id, exists: true, data: () => p[id] }); });
-        next({ docs, size: docs.length, empty: !docs.length });
+        next({ docs, size: docs.length, empty: !docs.length, metadata: s.metadata });
       }, err);
     },
     async get() { const s = await fs.collection('katalog').get(); const docs = []; s.docs.forEach(c => { const p = c.data().p || {}; for (const id in p) docs.push({ id, exists: true, data: () => p[id] }); }); return { docs, size: docs.length }; }
