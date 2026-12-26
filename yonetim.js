@@ -11,7 +11,7 @@
     let U = [];
     fs.collection('users').onSnapshot(s => { U = s.docs.map(d => ({ ...d.data(), _id: d.id })).sort((a, b) => String(a.ad).localeCompare(String(b.ad), 'tr')); draw(); }, () => {});
     function draw() {
-      $('kuList').innerHTML = U.map(u => `<tr><td>${esc(u.ad)}</td><td>${esc(u.email)}</td><td>${u.rol === 'admin' ? 'Yönetici' : 'Pazarlamacı'}</td><td>${u.aktif === false ? '<span class="mute">Kapalı</span>' : 'Açık'}</td><td>${u.rol === 'admin' ? '' : `<button class="sm" data-tog="${esc(u._id)}">${u.aktif === false ? 'Aç' : 'Kapat'}</button> <button class="sm" data-rst="${esc(u.email)}">Şifre yenileme gönder</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Henüz kullanıcı yok.</td></tr>';
+      $('kuList').innerHTML = U.map(u => `<tr><td>${esc(u.ad)}</td><td>${esc(u.email)}</td><td>${u.rol === 'admin' ? 'Yönetici' : u.rol === 'musteri' ? 'Müşteri' : 'Pazarlamacı'}</td><td>${u.aktif === false ? '<span class="mute">Kapalı</span>' : 'Açık'}</td><td>${u.rol === 'admin' ? '' : `<button class="sm" data-tog="${esc(u._id)}">${u.aktif === false ? 'Aç' : 'Kapat'}</button> <button class="sm" data-rst="${esc(u.email)}">Şifre yenileme gönder</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Henüz kullanıcı yok.</td></tr>';
     }
     $('kuList').addEventListener('click', async e => {
       const t = e.target.closest('[data-tog]'), r = e.target.closest('[data-rst]'), m = $('kuMsg');
@@ -34,6 +34,39 @@
         m.textContent = err.code === 'auth/email-already-in-use' ? 'Bu e-posta ile zaten bir hesap var.' : err.code === 'auth/invalid-email' ? 'E-posta adresi geçersiz.' : 'Açılamadı: ' + (err.code || err.message);
       } finally { await app2.auth().signOut().catch(() => {}); await app2.delete().catch(() => {}); $('kuAdd').disabled = false; }
     });
+
+    /* müşteri hesapları */
+    let CU = [];
+    fs.collection('customers').onSnapshot(s => { CU = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => String(a.ad).localeCompare(String(b.ad), 'tr')); const sel = $('mkCust'); if (!sel) return; const v = sel.value; sel.innerHTML = '<option value="">Müşteri seçin</option>' + CU.map(c => `<option value="${esc(c.id)}" ${c.id === v ? 'selected' : ''}>${esc(c.ad)}</option>`).join(''); draw(); }, () => {});
+    $('mkAdd').addEventListener('click', async () => {
+      const cid = $('mkCust').value, c = CU.find(x => x.id === cid), em = $('mkMail').value.trim().toLowerCase(), pw = $('mkPw').value, m = $('mkMsg');
+      if (!c || !em || pw.length < 6) { m.textContent = 'Müşteri seçin, e-posta ve en az 6 karakterli şifre girin.'; return; }
+      try { await fs.collection('siparis').limit(1).get(); } catch (err) { m.textContent = 'Önce yeni güvenlik kurallarını Firebase > Firestore > Kurallar bölümünde yayınlayın. Kurallar yayınlanmadan müşteri hesabı açılmaz (müşteri her şeyi görebilirdi).'; return; }
+      $('mkAdd').disabled = true; m.textContent = 'Hesap açılıyor…';
+      const app2 = firebase.initializeApp(FB.cfg, 'musteri' + Date.now());
+      if (window.__EMU) app2.auth().useEmulator('http://127.0.0.1:9099');
+      try {
+        const r = await app2.auth().createUserWithEmailAndPassword(em, pw);
+        await fs.doc('users/' + r.user.uid).set({ ad: c.ad, email: em, rol: 'musteri', musteriId: c.id, aktif: true, olusturma: Date.now() });
+        m.textContent = `✓ ${c.ad} için müşteri hesabı açıldı. Giriş adresi: ${location.origin + location.pathname.replace(/[^/]*$/, '')}siparis.html · ${em} / belirlediğiniz şifre.`;
+        $('mkMail').value = $('mkPw').value = '';
+      } catch (err) {
+        m.textContent = err.code === 'auth/email-already-in-use' ? 'Bu e-posta ile zaten bir hesap var.' : err.code === 'auth/invalid-email' ? 'E-posta adresi geçersiz.' : 'Açılamadı: ' + (err.code || err.message);
+      } finally { await app2.auth().signOut().catch(() => {}); await app2.delete().catch(() => {}); $('mkAdd').disabled = false; }
+    });
+
+    /* müşterilere açık katalog: yalnız gerekli alanlar (tedarikçi notları, eski fiyat vb. gitmez) */
+    const MK = 16, mkOf = id => { let x = 0; for (const ch of String(id)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x % MK; };
+    const stable = o => o && typeof o === 'object' ? '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + stable(o[k])).join(',') + '}' : JSON.stringify(o);
+    let mkCur = null, prodNow = null, mkT = null;
+    fs.collection('mkatalog').onSnapshot(s => { if (s.metadata.fromCache && !mkCur) return; mkCur = {}; s.docs.forEach(d => mkCur[d.id] = d.data().p || {}); mkSync(); }, () => {});
+    FB.db.collection('products').onSnapshot(s => { if (s.metadata && s.metadata.fromCache) return; prodNow = s.docs; mkSync(); }, () => {});
+    function mkSync() { clearTimeout(mkT); mkT = setTimeout(async () => {
+      if (!mkCur || !prodNow) return;
+      const ch = {}; for (let i = 0; i < MK; i++) ch['p' + String(i).padStart(2, '0')] = {};
+      for (const d of prodNow) { const x = d.data() || {}; ch['p' + String(mkOf(d.id)).padStart(2, '0')][d.id] = { kod: String(x.kod ?? '').trim() || d.id, ad: String(x.ad ?? ''), kategori: x.kategori || 'Diğer', grup: String(x.grup ?? ''), birim: x.birim || 'adet', paket: +x.paket || 0, fiyat: +x.fiyat || 0, para: x.para || 'TL', kdv: x.kdv === 0 ? 0 : (+x.kdv || 20) }; }
+      try { for (const k in ch) if (stable(ch[k]) !== stable(mkCur[k] || {})) await fs.doc('mkatalog/' + k).set({ p: ch[k] }); } catch (e) { console.warn('mkatalog', e); }
+    }, 2500); }
 
     /* yapay zeka anahtarı */
     fs.doc('gizli/ai').get().then(s => { if (s.exists && s.data().key) { $('aiKey').placeholder = 'Kayıtlı anahtar var (…' + String(s.data().key).slice(-4) + ')'; } }).catch(() => {});

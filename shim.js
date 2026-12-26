@@ -80,6 +80,7 @@
         p = await pRef.get();
       }
       PROFILE = p && p.exists ? p.data() : null;
+      if (!ADMIN && PROFILE && PROFILE.rol === 'musteri' && PROFILE.aktif !== false) { location.replace('siparis.html'); return; }
       if (!ADMIN && (!PROFILE || PROFILE.aktif === false)) {
         gate(true, 'Bu hesap programa tanımlı değil ya da kapatılmış. Yöneticinize başvurun.');
         await auth.signOut().catch(() => {});

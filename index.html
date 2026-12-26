@@ -63,7 +63,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 <div id="gate"><div class="card"><h2 style="margin-top:0">Sulama teklif</h2><form id="gForm"><label for="gEmail">E-posta</label><input id="gEmail" type="email" autocomplete="username" inputmode="email"><label for="gPass">Şifre</label><input id="gPass" type="password" autocomplete="current-password"><button class="pri" id="gBtn" type="submit" style="width:100%">Giriş yap</button><button type="button" id="gForgot" class="sm" style="margin-top:10px">Şifremi unuttum</button></form><p id="gMsg" class="mute" style="font-weight:600"></p></div></div>
 <div class="wrap">
 <header><h1>Sulama teklif <button id="instBtn" class="sm hide" style="vertical-align:middle;margin-left:8px">Uygulama olarak kur</button><span class="who" id="whoami"></span> <button id="logoutBtn" class="sm" style="vertical-align:middle">Çıkış</button></h1>
-<nav id="nav"><button data-v="yeni" aria-current="true">Yeni teklif</button><button data-v="teklifler">Teklifler</button><button data-v="musteri">Müşteriler</button><button data-v="urun">Ürünler</button><button data-v="kg">KG boru</button><button data-v="rapor">Raporlar</button><button data-v="ayar" class="adm">Kur ve ayarlar</button></nav></header>
+<nav id="nav"><button data-v="yeni" aria-current="true">Yeni teklif</button><button data-v="teklifler">Teklifler</button><button data-v="musteri">Müşteriler</button><button data-v="urun">Ürünler</button><button data-v="kg">KG boru</button><button data-v="siparis" class="adm hide" id="sipNav">Siparişler</button><button data-v="rapor">Raporlar</button><button data-v="ayar" class="adm">Kur ve ayarlar</button></nav></header>
 <div id="status" class="msg">Veriler yükleniyor…</div>
 
 <section id="v-yeni"><div class="grid"><div>
@@ -151,6 +151,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="card"><div class="row"><div><h2 style="margin:0">Boru fiyatları</h2></div><div><label for="kgFilt">Tip</label><select id="kgFilt"></select></div><div><label for="kgQ">Ara</label><input id="kgQ" placeholder="örn. 32, PN10"></div></div>
   <div class="scroll"><table><thead><tr><th>Kod</th><th>Ürün</th><th class="r">kg / m</th><th class="r">Metre fiyatı</th><th class="r">TL karşılığı</th><th>KDV</th><th class="adm"></th></tr></thead><tbody id="kgList"></tbody></table></div></div>
 </section>
+<section id="v-siparis" class="hide"><div class="card"><h2>Müşteri siparişleri</h2><p class="mute">Müşterilerin sipariş ekranından gönderdiği siparişler. Müşteri girişi: <b id="sipUrl"></b> (hesapları Kur ve ayarlar &gt; Kullanıcılar'dan açın). Fiyatlar müşteri kartındaki iskontoyla hesaplanır.</p>
+ <div class="row"><div style="flex:0 1 220px"><label for="sipF">Durum</label><select id="sipF"><option value="">Tümü</option><option>Yeni</option><option>Onaylandı</option><option>Hazırlanıyor</option><option>Sevk edildi</option><option>Teslim edildi</option><option>İptal</option></select></div></div>
+ <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>No</th><th>Tarih</th><th>Müşteri</th><th class="r">Genel toplam</th><th>Durum</th></tr></thead><tbody id="sipList"></tbody></table></div></div>
+ <div class="card hide" id="sipDet"></div></section>
 <section id="v-rapor" class="hide">
  <div class="card"><div class="row"><div><label for="rFrom">Başlangıç</label><input id="rFrom" type="date"></div><div><label for="rTo">Bitiş</label><input id="rTo" type="date"></div><div class="auto"><button class="sm" data-rp="ay">Bu ay</button> <button class="sm" data-rp="gecenay">Geçen ay</button> <button class="sm" data-rp="yil">Bu yıl</button></div><div class="auto"><button id="rXls">Teklifleri Excel indir</button></div></div><p id="rMsg" class="mute"></p></div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))" id="rKpi"></div>
@@ -168,7 +172,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="scroll"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Rol</th><th>Durum</th><th></th></tr></thead><tbody id="kuList"></tbody></table></div>
  <h3 style="margin-top:16px">Yeni pazarlamacı</h3>
  <div class="row"><div><label for="kuAd">Ad soyad</label><input id="kuAd"></div><div><label for="kuMail">E-posta</label><input id="kuMail" type="email" inputmode="email"></div><div><label for="kuPw">Şifre (en az 6 karakter)</label><input id="kuPw"></div></div>
- <div class="row" style="margin-top:10px"><button class="pri" id="kuAdd">Hesap aç</button></div><p id="kuMsg" class="mute" style="font-weight:600"></p></div>
+ <div class="row" style="margin-top:10px"><button class="pri" id="kuAdd">Hesap aç</button></div><p id="kuMsg" class="mute" style="font-weight:600"></p>
+ <h3 style="margin-top:20px">Yeni müşteri hesabı (sipariş ekranı)</h3><p class="mute">Müşteri kendi hesabıyla girer, yalnız ürünleri kendi iskontolu fiyatıyla görür ve sipariş verir. İskontoyu Müşteriler sekmesindeki müşteri kartından siz belirlersiniz; müşteri değiştiremez, başka müşterileri ve teklifleri göremez.</p>
+ <div class="row"><div><label for="mkCust">Müşteri</label><select id="mkCust"><option value="">Müşteri seçin</option></select></div><div><label for="mkMail">E-posta</label><input id="mkMail" type="email" inputmode="email"></div><div><label for="mkPw">Şifre (en az 6 karakter)</label><input id="mkPw"></div></div>
+ <div class="row" style="margin-top:10px"><button class="pri" id="mkAdd">Müşteri hesabı aç</button></div><p id="mkMsg" class="mute" style="font-weight:600"></p></div>
 <div class="card" style="max-width:760px"><h2>Claude'daki programdan aktar</h2><p class="mute">Claude'daki "Sulama teklif" programında Kur ve ayarlar &gt; "Yedek indir" ile aldığınız dosyayı seçin. Ürünler, müşteriler, kur ve ayarlar, KG boru tipleri, fiyat arşivi ve teklifler buraya aktarılır. Aynı koddaki ürünlerin üzerine yazılır.</p>
  <input type="file" id="yeFile" accept=".json,application/json" style="min-height:auto;border:0;padding:0">
  <div class="row" style="margin-top:10px"><button class="pri" id="yeBtn">Aktar</button><button id="yeOut">Bu programın yedeğini indir</button></div><p id="yeMsg" class="mute" style="font-weight:600"></p></div>
@@ -177,7 +184,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
  <div class="row" style="margin-top:10px"><button class="pri" id="aiSave">Kaydet</button><button id="aiDel">Anahtarı kaldır</button></div><p id="aiMsg" class="mute"></p></div>
 </section>
 </div>
-<p class="ver">Sürüm 2026-12-12 e</p>
+<p class="ver">Sürüm 2026-12-26 a</p>
 <div id="pdf"></div>
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
@@ -699,6 +706,30 @@ function quoteXlsx(x,msgEl){const r=calc(x.lines,x.isk,x.kur);const rows=r.rows.
 function drawSet(){$('sEur').value=S.eur?String(S.eur).replace('.',','):'';$('sUsd').value=S.usd?String(S.usd).replace('.',','):'';$('sFirma').value=S.firma||'';$('sAlt').value=S.alt||''}
 $('sSave').addEventListener('click',async()=>{if(!db)return;const d={eur:num($('sEur').value)||0,usd:num($('sUsd').value)||0,kurTarih:new Date().toLocaleDateString('tr-TR'),firma:$('sFirma').value.trim(),alt:$('sAlt').value.trim()};
  try{await db.doc('settings/main').set(d);$('sMsg').textContent='Kaydedildi.'}catch(e){$('sMsg').textContent='Kaydedilemedi: '+(e.code||e.message)}});
+/* müşteri siparişleri (yalnız yönetici) */
+let SIP=[],SSEL=null;const SDUR=['Yeni','Onaylandı','Hazırlanıyor','Sevk edildi','Teslim edildi','İptal'];
+function drawSip(){const n=SIP.filter(o=>o.durum==='Yeni').length;$('sipNav').textContent=n?`Siparişler (${n} yeni)`:'Siparişler';$('sipUrl').textContent=location.origin+location.pathname.replace(/[^/]*$/,'')+'siparis.html';
+ const f=$('sipF').value,L=SIP.filter(o=>!f||o.durum===f);const cn=o=>(C.find(c=>c.id===o.musteriId)||{}).ad||o.musteriAd||'';
+ $('sipList').innerHTML=L.length?L.map(o=>`<tr class="click" data-sid="${esc(o._id)}"${o.durum==='Yeni'?' style="font-weight:600"':''}><td>${esc(o.no||o._id)}</td><td>${esc(o.tarih)}</td><td>${esc(cn(o))}</td><td class="r">${tl(o.genel)}</td><td>${esc(o.durum)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">Sipariş yok.</td></tr>';if(SSEL)showSip(SSEL)}
+$('sipF').addEventListener('change',drawSip);
+$('sipList').addEventListener('click',e=>{const tr=e.target.closest('[data-sid]');if(tr){showSip(tr.dataset.sid);$('sipDet').scrollIntoView({behavior:'smooth',block:'start'})}});
+function sipCheck(o,l){const c=C.find(c=>c.id===o.musteriId);const p=l.pid&&P.get(l.pid);const w=[];if(p&&(+p.fiyat!==+l.fiyat||(p.para||'TL')!==l.para))w.push(`güncel liste ${fx(p.fiyat,p.para||'TL')}`);if(!p)w.push('ürün katalogda yok');const d=discFor(c,l.kategori,l.grup);if(d!=null&&+d!==+l.isk)w.push(`kartta iskonto %${d}`);return w}
+function showSip(id){const o=SIP.find(x=>x._id===id);if(!o)return;SSEL=id;const c=C.find(c=>c.id===o.musteriId);const r=calc(o.lines||[],0,o.kur||{});let warn=0;
+ $('sipDet').innerHTML=`<h2>Sipariş ${esc(o.no||o._id)} · ${esc((c&&c.ad)||o.musteriAd||'')}</h2><p class="mute">${esc(o.tarih)}${o.not?` · <b>Müşteri notu:</b> ${esc(o.not)}`:''} · Kur: ${o.kur&&o.kur.usd?'1 $ = '+fx(o.kur.usd,'TL'):''} ${o.kur&&o.kur.eur?'1 € = '+fx(o.kur.eur,'TL'):''}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Kod</th><th>Ürün</th><th class="r">Miktar</th><th class="r">Liste fiyatı</th><th class="r">İsk.</th><th class="r">Net (TL)</th></tr></thead><tbody>${r.rows.map(l=>{const w=sipCheck(o,l);if(w.length)warn++;return`<tr><td>${esc(l.kod)}</td><td>${esc(l.ad)}${w.length?`<br><small class="chg">⚠ ${esc(w.join(', '))}</small>`:''}</td><td class="r">${esc(String(l.miktar).replace('.',','))} ${esc(l.birim)}</td><td class="r">${fx(l.fiyat,l.para)}</td><td class="r">%${esc(l.il)}</td><td class="r">${tl(l.net)}</td></tr>`}).join('')}</tbody></table></div>
+ <div class="tot" style="max-width:420px;margin-left:auto"><div><span>Brüt</span><span>${tl(r.brut)}</span></div><div><span>İskonto</span><span>−${tl(r.iskT)}</span></div><div><span>Net (KDV hariç)</span><span>${tl(r.net)}</span></div><div class="big"><span>Genel toplam</span><b>${tl(r.genel)}</b></div></div>
+ ${warn?`<p class="msg">${warn} satırda fiyat ya da iskonto şimdiki katalog/müşteri kartından farklı. "Teklif olarak aç" derseniz güncel fiyatlarla yeniden hesaplanır.</p>`:''}
+ <div class="row" style="margin-top:10px"><div style="flex:0 1 220px"><label for="sipD">Durum</label><select id="sipD">${SDUR.map(d=>`<option ${d===o.durum?'selected':''}>${d}</option>`).join('')}</select></div><div><label for="sipC">Müşteriye not (sipariş ekranında görünür)</label><input id="sipC" value="${esc(o.cevap||'')}"></div></div>
+ <div class="row" style="margin-top:10px"><button class="pri auto" id="sipSave">Kaydet</button><button class="auto" id="sipTek">Teklif olarak aç</button><button class="auto" id="sipDel">Sil</button></div><p id="sipMsg" class="mute"></p>`;
+ $('sipDet').classList.remove('hide')}
+let sipArm=0;
+$('sipDet').addEventListener('click',async e=>{const o=SIP.find(x=>x._id===SSEL);if(!o)return;const m=t=>$('sipMsg').textContent=t;
+ if(e.target.id==='sipSave'){try{await db.doc('siparis/'+o._id).update({durum:$('sipD').value,cevap:$('sipC').value.trim(),guncelMs:Date.now()});m('✓ Kaydedildi. Müşteri yeni durumu kendi ekranında görür.')}catch(err){m('Kaydedilemedi: '+(err.code||err.message))}}
+ if(e.target.id==='sipTek'){if(D.lines.length&&Date.now()-sipArm>4000){sipArm=Date.now();m('Yeni teklif ekranında yarım bir teklif var. Üzerine yazmak için tekrar basın.');return}
+  const c=C.find(c=>c.id===o.musteriId);D=newDraft();D.cust=c?c.id:'';D.isk=c?+c.iskonto||0:0;if(c&&c.vade)D.vade=+c.vade;D.note=`Müşteri siparişi ${o.no||o._id}${o.not?' · '+o.not:''}`;
+  for(const l of o.lines||[]){const p=(l.pid&&P.get(l.pid))||prodBy(l.kod);if(p){addLine(p._id,+l.miktar);const x=D.lines[D.lines.length-1];if(x&&l.birim)x.birim=l.birim}else D.lines.push({kod:l.kod,ad:l.ad,kategori:l.kategori,grup:l.grup,miktar:+l.miktar,birim:l.birim,paket:+l.paket||0,fiyat:+l.fiyat,para:l.para,kdv:+l.kdv,isk:+l.isk})}
+  keep();drawNew();$('nav').querySelector('[data-v=yeni]').click();window.scrollTo(0,0)}
+ if(e.target.id==='sipDel'){if(Date.now()-sipArm>4000){sipArm=Date.now();m('Silmek için tekrar basın. Silinen sipariş geri gelmez.');return}try{await db.doc('siparis/'+o._id).delete();SSEL=null;$('sipDet').classList.add('hide');m('')}catch(err){m('Silinemedi: '+(err.code||err.message))}}});
 /* bağlantı */
 drawNew();drawCust();drawProd();
 claude.use('sample').then(x=>{SAMPLE=x;if(!x)$('wlCard').classList.add('hide');if(x){$('phBox').classList.remove('hide');$('prAi').classList.remove('hide')}});
@@ -715,6 +746,7 @@ claude.use('desktop').then(async d=>{try{const st=d&&d.install?await d.install.s
  const subQ=uid=>{if(QS.has(uid))return;QS.set(uid,db.collection(`teklif/${uid}/items`).orderBy('tarihMs','desc').limit(500).onSnapshot(s=>{QM.set(uid,s.docs.map(d=>({...d.data(),_id:d.id,_uid:uid})));qDraw()},e=>{}))};
  if(admin){db.collection('teklif').onSnapshot(s=>{s.docs.forEach(d=>subQ(d.id))},e=>{});if(me)subQ(me)}else if(me){subQ(me);db.doc('teklif/'+me).get().then(d=>{if(!d.exists)db.doc('teklif/'+me).set({son:Date.now()}).catch(()=>{})}).catch(()=>{})}
  done();
+ if(admin)db.collection('siparis').orderBy('tarihMs','desc').limit(500).onSnapshot(s=>{SIP=s.docs.map(d=>({...d.data(),_id:d.id}));drawSip()},e=>{});
  db.collection('arsiv').orderBy('arsivMs','desc').onSnapshot(s=>{ARS=s.docs.map(d=>({...d.data(),_id:d.id}));drawArs()},e=>{});
  db.doc('settings/main').onSnapshot(s=>{S=s.exists?{...s.data()}:{eur:0,usd:0};drawSet();drawDraft();drawKg()},err);
  db.doc('settings/kg').onSnapshot(s=>{KG=s.exists?{tipler:{},...s.data()}:{tipler:{}};drawKg();drawKgPrev();KGok=true;pvcAuto()},e=>{});

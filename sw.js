@@ -1,6 +1,6 @@
 // Uygulama dosyalarını önbelleğe alır; yeni sürüm geldiğinde kendini günceller.
-const V = 'teklif-v10';
-const CORE = ['./', 'index.html', 'shim.js', 'yonetim.js', 'firebase-config.js', 'manifest.webmanifest',
+const V = 'teklif-v11';
+const CORE = ['./', 'index.html', 'siparis.html', 'shim.js', 'yonetim.js', 'firebase-config.js', 'manifest.webmanifest',
   'lib/firebase-app-compat.js', 'lib/firebase-auth-compat.js', 'lib/firebase-firestore-compat.js', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
